@@ -253,18 +253,19 @@ Check that both successful runs have the candidate commit SHA. Review skips and 
 [backend limitations](policies.md#who-evaluates-the-rules) before publishing.
 The tag run checks the tagged revision. Neither workflow publishes packages.
 
-### First release under the new name
+### Release
 
-Publish 0.0.3 as `ignore-walk`. Leave `gitignore-walk` 0.0.1 and 0.0.2
-available for existing pins. A dependency upgrade alone cannot move consumers
-between projects. See the [migration guide](../CHANGELOG.md#moving-from-002-to-003).
+Publish the verified commit as `ignore-walk`. For a patch release, confirm the
+changelog, README install pin and `setuptools-scm` fallback all name the same
+version. Leave earlier `ignore-walk` and `gitignore-walk` releases available
+for existing pins.
 
-Confirm the CLI and library changes are on `main` before tagging the verified
-commit as `v0.0.3`. Build the release from a clean checkout of that tag into
-an empty output directory. Check that both distributions report the name
-`ignore-walk` and version `0.0.3`. Install the wheel in a clean environment and
-run the checks below. After publication, repeat them in a fresh environment
-with `ignore-walk==0.0.3` from PyPI before updating downstream pins.
+Confirm the release changes are on `main` before tagging the verified commit
+as `v0.0.4`. Build the release from a clean checkout of that tag into an empty
+output directory. Check that both distributions report the name `ignore-walk`
+and version `0.0.4`. Install the wheel in a clean environment and run the
+checks below. After publication, repeat them in a fresh environment with
+`ignore-walk==0.0.4` from PyPI before updating downstream pins.
 
 ```sh
 python -c "from ignore_walk import IgnoreWalker"
@@ -273,4 +274,11 @@ ignore-walk --version
 python -m ignore_walk --version
 ```
 
-All three commands should print `0.0.3`.
+All three commands should print `0.0.4`.
+
+### First release under the new name
+
+Version 0.0.3 was the first release published as `ignore-walk`. Leave
+`gitignore-walk` 0.0.1 and 0.0.2 available for existing pins. A dependency
+upgrade alone cannot move consumers between projects. See the
+[migration guide](../CHANGELOG.md#moving-from-002-to-003).

@@ -2,7 +2,27 @@
 
 Notable user-facing changes are recorded here.
 
-## 0.0.3 (unreleased)
+## 0.0.4 (unreleased)
+
+### Fixed
+
+- Git workspace discovery now ignores a `.git` directory that Git itself would
+  reject, and continues searching parent directories. Automatic selection no
+  longer treats a stray empty or otherwise invalid `.git` directory as a Git
+  checkout. A `.git` file that Git cannot use remains an error. Discovery still
+  does not run Git.
+
+### Changed
+
+- `discover_workspaces()` and `discover_workspace()` no longer report a `.git`
+  directory that Git would not accept as a repository. Other scheme markers are
+  still matched by name. Both functions can raise `OSError` when a Git marker
+  cannot be inspected.
+- The client-free portable Git policy now raises `GitIgnoreError` for a `.git`
+  file that does not name a usable repository, instead of skipping that file and
+  continuing the search. Invalid `.git` directories are skipped, matching Git.
+
+## 0.0.3
 
 This is the first release under the `ignore-walk` name. It combines the
 Python API for nine version control systems with the [command-line interface](docs/cli.md).
@@ -59,14 +79,6 @@ Prefer `policy.explain(path)` when you need a decision. If you construct decisio
 supply the keyword arguments `scheme` and `discovery_complete`. A policy can report an
 ignored file regardless of whether the VCS tracks it. See the [quick start](README.md#quick-start)
 for runnable Git and Mercurial examples.
-
-### Fixed
-
-- Git workspace discovery now ignores a `.git` directory that Git itself would
-  reject, and continues searching parent directories. Automatic selection no
-  longer treats a stray empty or otherwise invalid `.git` directory as a Git
-  checkout. A `.git` file that Git cannot use remains an error. Discovery still
-  does not run Git.
 
 ### Added
 

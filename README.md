@@ -18,8 +18,8 @@ All backends ship in one wheel. There are no backend-specific pip extras.
 Install any required command-line clients separately.
 
 To try this checkout, run `python -m pip install .` from the repository root.
-After 0.0.3 is published, install it from PyPI with
-`python -m pip install ignore-walk==0.0.3`.
+Install the current release from PyPI with
+`python -m pip install ignore-walk==0.0.4`.
 
 Moving from `gitignore-walk`? Change the dependency to `ignore-walk` and import
 from `ignore_walk`. Version 0.0.3 also changes the policy and walker APIs.
