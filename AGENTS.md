@@ -70,8 +70,10 @@ platforms, and explicit skips. Do not describe `all` alone as full native-backen
 GitHub Actions calls the same runner: matrix entries run `test`, and Ubuntu Python 3.12 runs
 `all`. This is the repository's hosted full-check job; do not infer hosted CI status from local
 results. Use `native.yml` for scheduled, manual and release-tag comparisons. Keep heavyweight
-client downloads and emulation out of the PR matrix. Check required status contexts before
-changing job names. Do not change protection settings without authorization.
+client downloads and emulation out of the PR matrix. `publish.yml` builds release distributions
+from a `vX.Y.Z` tag and uploads them with PyPI Trusted Publishing; manual runs and pull requests
+rehearse without uploading. Check required status contexts before changing job names. Do not
+change protection settings without authorization.
 
 ## Implementation notes
 
