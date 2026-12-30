@@ -136,9 +136,8 @@ def _searchable_directory(path: Path) -> bool:
         return False
     if not stat.S_ISDIR(status.st_mode):
         return False
-    with os.scandir(path) as entries:
-        next(entries, None)
-    return True
+    # Git uses access(..., X_OK): search permission is enough, listing is not required.
+    return os.access(path, os.X_OK)
 
 
 def _read_gitfile(path: Path) -> str:

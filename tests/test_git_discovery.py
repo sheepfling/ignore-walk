@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import stat
 import subprocess
 from pathlib import Path
@@ -16,7 +17,7 @@ from ignore_walk.selection import discover_policy
 from tests.git_dirs import write_git_directory
 
 pytestmark = pytest.mark.skipif(
-    subprocess.run(["git", "--version"], capture_output=True, check=False).returncode != 0,
+    shutil.which("git") is None,
     reason="Git is required to compare repository discovery",
 )
 
@@ -237,6 +238,27 @@ def test_permission_errors_are_not_treated_as_invalid_repositories(tmp_path: Pat
             GitPortablePolicy(root)
     finally:
         git_dir.chmod(stat.S_IMODE(original))
+
+
+def test_searchable_unreadable_metadata_directories_remain_git_workspaces(tmp_path: Path) -> None:
+    root = tmp_path / "search-only"
+    _init_repo(root)
+    objects = root / ".git" / "objects"
+    refs = root / ".git" / "refs"
+    original_objects = objects.stat().st_mode
+    original_refs = refs.stat().st_mode
+    objects.chmod(0o111)
+    refs.chmod(0o111)
+    try:
+        if os.access(objects, os.R_OK) or not os.access(objects, os.X_OK):
+            pytest.skip("filesystem does not support search-only directory permissions")
+        if not _git_accepts_worktree(root):
+            pytest.skip("Git does not accept search-only metadata directories here")
+        assert discover_workspace(root).scheme == "git"
+        assert GitPortablePolicy(root).root == root.resolve()
+    finally:
+        objects.chmod(stat.S_IMODE(original_objects))
+        refs.chmod(stat.S_IMODE(original_refs))
 
 
 def test_minimal_valid_directory_matches_git(tmp_path: Path) -> None:
