@@ -31,6 +31,7 @@ from ignore_walk.git import (
 from ignore_walk.mercurial import MercurialIgnoreError
 from ignore_walk.runtime import PolicyRuntime
 from ignore_walk.selection import discover_policy
+from tests.git_dirs import write_git_directory
 
 
 class RepositoryCase:
@@ -261,6 +262,7 @@ class TestPolicyContract(RepositoryCase):
             assert matches_gitignore(spec, "src/debug.log", is_directory=False)
 
     def test_reopened_parent_does_not_block_lower_priority_file_rule(self) -> None:
+        write_git_directory(self.root / ".git")
         self.write(".git/info/exclude", "src/\n*.log\n")
         self.write(".gitignore", "!src/\n")
         plain = self.write("src/main.py")
@@ -492,6 +494,7 @@ class TestPortable(RepositoryCase):
             "*.tmp\n!info.tmp\n/nested/global-root.tmp\n",
             encoding="utf-8",
         )
+        write_git_directory(self.root / ".git")
         self.write(".git/info/exclude", "info.tmp\n!repo.tmp\n")
         self.write(".gitignore", "repo.tmp\n")
         nested_root = self.root / "nested"
@@ -517,6 +520,7 @@ class TestPortable(RepositoryCase):
 
     def test_upward_discovery_reads_repository_and_info_excludes(self) -> None:
         self.write(".gitignore", "*.tmp\n!repo-keep.tmp\n")
+        write_git_directory(self.root / ".git")
         self.write(".git/info/exclude", "*.cache\n!keep.cache\n")
         nested_root = self.root / "packages" / "project"
         nested_root.mkdir(parents=True)
@@ -535,7 +539,8 @@ class TestPortable(RepositoryCase):
     def test_upward_discovery_reads_worktree_gitfile_common_excludes(self) -> None:
         git_dir = self.base / "worktrees" / "checkout"
         common_dir = self.base / "shared-git-dir"
-        git_dir.mkdir(parents=True)
+        write_git_directory(git_dir)
+        write_git_directory(common_dir)
         (git_dir / "commondir").write_text(str(common_dir), encoding="utf-8")
         info = common_dir / "info"
         info.mkdir(parents=True)
@@ -1396,6 +1401,7 @@ class TestPolicySelection(RepositoryCase):
         assert selection.backend == "git-native"
 
     def test_fallback_sources_and_complete_environment(self):
+        write_git_directory(self.root / ".git")
         self.write(".git/info/exclude", "*.local\n")
         self.write(".gitignore", "*.log\n")
         self.write("nested/.gitignore", "!keep.log\n")
@@ -1469,6 +1475,7 @@ class TestPolicySelection(RepositoryCase):
             assert not selection.policy.is_ignored("public")
 
     def test_ancestor_rules_with_subdirectory_fallback(self):
+        write_git_directory(self.root / ".git")
         self.write(".git/info/exclude", "*.local\n")
         self.write(".gitignore", "*.log\n")
         nested = self.write("nested/.gitignore", "!keep.log\n").parent
@@ -1621,7 +1628,7 @@ def test_walker_usage_errors_offer_valid_arguments(tmp_path: Path) -> None:
 
 
 def test_automatic_git_keeps_configuration_errors_private(tmp_path: Path) -> None:
-    (tmp_path / ".git").mkdir()
+    write_git_directory(tmp_path / ".git")
     runtime = PolicyRuntime(git_executable=sys.executable)
     responses = [
         subprocess.CompletedProcess([], 0, os.fsencode(tmp_path.resolve()), b""),

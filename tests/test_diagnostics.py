@@ -20,12 +20,13 @@ from ignore_walk.jujutsu import JujutsuPolicyConfig
 from ignore_walk.mercurial import MercurialPolicyConfig
 from ignore_walk.runtime import PolicyRuntime
 from ignore_walk.subversion import SubversionPolicyConfig
+from tests.git_dirs import write_git_directory
 
 
 def test_colocated_and_enclosing_workspaces(tmp_path: Path) -> None:
     docs = tmp_path / "inner" / "docs"
     docs.mkdir(parents=True)
-    (tmp_path / ".git").mkdir()
+    write_git_directory(tmp_path / ".git")
     (docs.parent / ".git").write_text("gitdir: elsewhere\n", encoding="utf-8")
     (docs.parent / ".jj").mkdir()
     for name in (".hgignore", ".p4ignore", ".gitignore", ".svn"):

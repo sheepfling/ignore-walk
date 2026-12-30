@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, ClassVar, Final, Generic, NamedTuple, TypeVar
 
 from ..._environment import EnvVar
+from ..._git_repository import git_common_dir, git_workspace_marker, read_gitfile_directory
 from ..._paths import PathInput
 from ..._policy import (
     DEFAULT_BATCH_SIZE,
@@ -125,8 +126,10 @@ class GitPortablePolicy(_GitIgnorePolicyBase):
     Supply an optional fixed ``index`` snapshot to retain tracked files during walks.
     The policy reads the conventional user-global ignore file when present, a discoverable
     repository ``info/exclude`` file, and applicable repository ``.gitignore`` files. It discovers
-    a Git worktree by walking upward from ``root``; it does not need to invoke Git. Git config
-    overrides and conditional includes are intentionally outside this portable scope.
+    a Git worktree by walking upward from ``root``; it does not need to invoke Git. A ``.git``
+    directory that Git would reject is skipped. A ``.git`` file that does not name a usable
+    repository raises ``GitIgnoreError``. Git config overrides and conditional includes are
+    intentionally outside this portable scope.
     An explicit ``environment`` supplies complete HOME/USERPROFILE and XDG_CONFIG_HOME
     locations for global ignores; omitted values never inherit ambient environment settings.
 
@@ -340,49 +343,21 @@ def _find_repository_metadata(start: Path) -> _RepositoryMetadata | None:
 
     for candidate_root in (start, *start.parents):
         marker = candidate_root / ".git"
-        if marker.is_dir():
-            try:
+        try:
+            kind = git_workspace_marker(marker)
+            if kind is None:
+                continue
+            if kind == "directory":
                 git_dir = marker.resolve()
-            except (OSError, RuntimeError):
-                continue
-        elif marker.is_file():
-            try:
-                marker_line = marker.read_text(encoding="utf-8").splitlines()[0]
-            except (OSError, UnicodeError, IndexError):
-                continue
-            prefix = "gitdir: "
-            if not marker_line.startswith(prefix):
-                continue
-            git_dir = Path(marker_line[len(prefix) :])
-            if not git_dir.is_absolute():
-                git_dir = candidate_root / git_dir
-            try:
-                git_dir = git_dir.resolve()
-            except (OSError, RuntimeError):
-                continue
-            if not git_dir.is_dir():
-                continue
-        else:
-            continue
-
-        common_dir_file = git_dir / "commondir"
-        if common_dir_file.is_file():
-            try:
-                common_dir_value = common_dir_file.read_text(encoding="utf-8").strip()
-            except (OSError, UnicodeError):
-                common_dir_value = ""
-            if common_dir_value:
-                common_dir = Path(common_dir_value)
-                if not common_dir.is_absolute():
-                    common_dir = git_dir / common_dir
-                try:
-                    common_dir = common_dir.resolve()
-                except (OSError, RuntimeError):
-                    common_dir = git_dir
             else:
-                common_dir = git_dir
-        else:
-            common_dir = git_dir
+                git_dir = read_gitfile_directory(marker, candidate_root)
+            common_dir = git_common_dir(git_dir)
+        except (OSError, UnicodeError, ValueError) as error:
+            raise GitIgnoreError(
+                f"unable to read Git repository metadata: {error}",
+                operation="gitdir",
+                path=marker,
+            ) from error
         return _RepositoryMetadata(candidate_root, git_dir, common_dir)
     return None
 

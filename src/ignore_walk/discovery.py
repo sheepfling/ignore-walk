@@ -1,4 +1,4 @@
-"""Find enclosing workspace markers without loading policies or running clients."""
+"""Find enclosing workspaces without loading policies or running clients."""
 
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
@@ -6,6 +6,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Final, Literal, TypeAlias
 
+from ._git_repository import git_workspace_marker
 from ._paths import PathInput
 
 __all__ = [
@@ -44,7 +45,11 @@ WORKSPACE_MARKER_NAMES: Final[frozenset[str]] = frozenset(
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Workspace:
-    """A local marker suggesting a workspace, without verifying its contents."""
+    """A local marker for a workspace.
+
+    Git directory markers are accepted only when they have the layout Git requires.
+    Other schemes still match by marker name.
+    """
 
     scheme: WorkspaceScheme
     marker: Path
@@ -60,7 +65,9 @@ def _enclosing(root: Path, *schemes: WorkspaceScheme) -> Iterator[Workspace]:
         for scheme in schemes:
             for name in _MARKERS[scheme]:
                 marker = directory / name
-                if scheme in ("jujutsu", "subversion", "darcs"):
+                if scheme == "git":
+                    found = git_workspace_marker(marker) is not None
+                elif scheme in ("jujutsu", "subversion", "darcs"):
                     found = marker.is_dir()
                 else:
                     found = marker.exists()
@@ -74,10 +81,14 @@ def discover_workspaces(root: PathInput = ".") -> list[Workspace]:
 
     Colocated markers are returned in scheme order with no selection preference.
     A Git marker alone cannot identify Sapling. Perforce has no mandatory local
-    marker. Ignore files alone do not establish a workspace.
+    marker. Ignore files alone do not establish a workspace. A ``.git`` directory
+    that Git would not accept is skipped so the search can continue upward. A
+    ``.git`` file is reported even when its target is missing, matching Git's
+    refusal to skip that case.
 
     Raises:
         ValueError: The supplied root is not a directory.
+        OSError: A Git marker cannot be inspected because of a filesystem error.
     """
     directory = Path(root).expanduser().resolve()
     if not directory.is_dir():
@@ -106,6 +117,7 @@ def discover_workspace(root: PathInput = ".") -> Workspace:
     Raises:
         WorkspaceDiscoveryError: No scheme or multiple unrelated schemes were found.
         ValueError: The supplied root is not a directory.
+        OSError: A Git marker cannot be inspected because of a filesystem error.
     """
     directory = Path(root).expanduser().resolve()
     markers = discover_workspaces(directory)
