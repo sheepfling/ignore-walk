@@ -92,7 +92,8 @@ def test_invalid_git_directory_between_project_and_outer_repo(tmp_path: Path) ->
     (project / "drop.log").touch()
     (project / "keep.py").touch()
 
-    assert _git(project, "rev-parse", "--show-toplevel").stdout.strip() == str(outer)
+    git_toplevel = Path(_git(project, "rev-parse", "--show-toplevel").stdout.strip())
+    assert git_toplevel == outer
     workspaces = discover_workspaces(project)
     assert [(item.scheme, item.root) for item in workspaces] == [("git", outer)]
     assert discover_workspace(project).root == outer
