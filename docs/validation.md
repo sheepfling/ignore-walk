@@ -239,10 +239,22 @@ Debian ARM64, checks historical compatibility profiles and verifies Jujutsu on m
 The Windows job also exercises local Perforce server membership. Each job uploads its
 captures for seven days, even on failure.
 
+[Publish](../.github/workflows/publish.yml) builds the wheel and source archive from a
+`vX.Y.Z` tag and uploads those exact files to PyPI with Trusted Publishing. A manual run
+rehearses the same checks and does not upload. Pull requests that change the workflow or
+its helper script also rehearse and cannot upload. The upload job is the only job with
+`id-token: write`, and it runs only on a tag push in the `pypi` environment.
+
+Publishing does not wait for native verification. That workflow still runs on the same
+tag, and its macOS job has previously been cancelled when GitHub had no runner. A
+cancelled native job should not block a release whose Linux and Windows tests, version
+checks and distribution checks have already passed. Review native results separately
+before tagging when those comparisons matter for the release.
+
 ### Before publication
 
-Run both workflows on the same intended release commit. Once the workflows are on the
-default branch, select the candidate branch in Actions or run:
+Run CI and native verification on the same intended release commit. Once the workflows
+are on the default branch, select the candidate branch in Actions or run:
 
 ```sh
 gh workflow run ci.yml --ref main
@@ -251,7 +263,27 @@ gh workflow run native.yml --ref main
 
 Check that both successful runs have the candidate commit SHA. Review skips and the
 [backend limitations](policies.md#who-evaluates-the-rules) before publishing.
-The tag run checks the tagged revision. Neither workflow publishes packages.
+You can also rehearse publication from `main` without uploading:
+
+```sh
+gh workflow run publish.yml --ref main
+```
+
+The tag run of `publish.yml` is what uploads packages. `ci.yml` and `native.yml` do not
+publish.
+
+### One-time Trusted Publishing setup
+
+On PyPI, add a GitHub trusted publisher for the existing `ignore-walk` project:
+
+- Owner: `sheepfling`
+- Repository: `ignore-walk`
+- Workflow: `publish.yml`
+- Environment: `pypi`
+
+In the GitHub repository, create an environment named `pypi`. Add yourself as a required
+reviewer, and limit deployment branches and tags to `v*` tags. Do not store a PyPI API
+token in GitHub. The workflow authenticates with GitHub's OIDC token.
 
 ### Release
 
@@ -261,11 +293,24 @@ version. Leave earlier `ignore-walk` and `gitignore-walk` releases available
 for existing pins.
 
 Confirm the release changes are on `main` before tagging the verified commit
-as `v0.0.4`. Build the release from a clean checkout of that tag into an empty
-output directory. Check that both distributions report the name `ignore-walk`
-and version `0.0.4`. Install the wheel in a clean environment and run the
-checks below. After publication, repeat them in a fresh environment with
-`ignore-walk==0.0.4` from PyPI before updating downstream pins.
+as `v0.0.4` and pushing that tag. The publish workflow then:
+
+1. Checks that the tag is `vX.Y.Z`, that the tagged commit is on `main`, and that
+   this version is not already on PyPI.
+2. Runs `python -m scripts.ci test` on Linux and Windows for that commit.
+3. Builds the source archive and wheel once from the tag, with full history so
+   `setuptools-scm` can read the tag.
+4. Requires both distributions to report `ignore-walk` and the tag version, runs
+   `twine check --strict`, and installs the wheel in a clean environment to confirm
+   the reported version.
+5. Uploads those same files after the `pypi` environment is approved.
+
+If the version is already on PyPI, the workflow fails with a clear message. It does
+not skip the upload and does not try to replace files. That includes a version
+uploaded by hand before the tag is pushed.
+
+After publication, install `ignore-walk==0.0.4` from PyPI in a fresh environment
+and run the checks below before updating downstream pins.
 
 ```sh
 python -c "from ignore_walk import IgnoreWalker"
@@ -275,6 +320,21 @@ python -m ignore_walk --version
 ```
 
 All three commands should print `0.0.4`.
+
+### Manual upload fallback
+
+If Trusted Publishing is unavailable, build from a clean checkout of the tag into
+an empty directory, check the distributions, and upload with Twine:
+
+```sh
+python -m pip install -e '.[dev]'
+python -m scripts.publish build --outdir dist --expected-version 0.0.4
+python -m twine upload dist/ignore_walk-0.0.4.tar.gz dist/ignore_walk-0.0.4-py3-none-any.whl
+```
+
+Use a PyPI API token for that upload. Do not reuse a version that is already on
+PyPI. After a manual upload, pushing the matching tag makes the publish workflow
+fail because the version is already present.
 
 ### First release under the new name
 
