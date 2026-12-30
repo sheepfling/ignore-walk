@@ -53,6 +53,11 @@ or set svn_executable to its absolute path in PolicyRuntime.
 To inspect only metadata without importing the adapters, use
 `ignore_walk.discovery.discover_workspaces(".")`. It looks upward and returns
 the nearest markers first. A colocated Jujutsu and Git workspace has two candidates.
+A `.git` directory is reported only when it has the layout Git requires: a valid
+`HEAD`, plus `objects` and `refs` in the Git directory or its `commondir`. Invalid
+directories are skipped so an outer repository can still be found. A `.git` file
+is reported even when its target is missing; Git treats that as an error rather
+than continuing the search. Discovery stays offline and does not run Git.
 
 ## Automatic selection
 

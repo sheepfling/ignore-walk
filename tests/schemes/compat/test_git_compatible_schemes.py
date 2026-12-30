@@ -16,6 +16,7 @@ from ignore_walk.git import GitIgnoreError, GitPortablePolicy
 from ignore_walk.jujutsu import JujutsuIgnorePolicy, JujutsuPolicyConfig, JujutsuPolicySelection
 from ignore_walk.runtime import PolicyRuntime
 from ignore_walk.sapling import SaplingIgnorePolicy, SaplingPolicyConfig, SaplingPolicySelection
+from tests.git_dirs import write_git_directory
 from tests.oracles.cases import ORACLES
 
 _SOURCE_EXPECTATIONS = {
@@ -321,7 +322,8 @@ def test_linked_git_worktree_uses_scheme_specific_info_exclude_directory(
     home = tmp_path / "home"
     common_dir = tmp_path / "main" / ".git"
     worktree_git_dir = common_dir / "worktrees" / "linked"
-    worktree_git_dir.mkdir(parents=True)
+    write_git_directory(common_dir)
+    write_git_directory(worktree_git_dir)
     (workspace / ".git").write_text(f"gitdir: {worktree_git_dir}\n", encoding="utf-8")
     (worktree_git_dir / "commondir").write_text("../..\n", encoding="utf-8")
     common_excludes = common_dir / "info" / "exclude"

@@ -60,6 +60,14 @@ supply the keyword arguments `scheme` and `discovery_complete`. A policy can rep
 ignored file regardless of whether the VCS tracks it. See the [quick start](README.md#quick-start)
 for runnable Git and Mercurial examples.
 
+### Fixed
+
+- Git workspace discovery now ignores a `.git` directory that Git itself would
+  reject, and continues searching parent directories. Automatic selection no
+  longer treats a stray empty or otherwise invalid `.git` directory as a Git
+  checkout. A `.git` file that Git cannot use remains an error. Discovery still
+  does not run Git.
+
 ### Added
 
 - List files, [filter paths from stdin](docs/cli.md#compose-pipelines), explain

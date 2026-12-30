@@ -12,6 +12,7 @@ from typing import Any
 import pytest
 
 from ignore_walk.git import GitNativePolicy, GitPortablePolicy
+from tests.git_dirs import write_git_directory
 from tests.oracles.cases import ORACLES, load_inventory
 
 ORACLE = ORACLES / "git" / "research_cases.json"
@@ -47,7 +48,7 @@ def _write_specs(root: Path, specifications: list[dict[str, Any]]) -> None:
 
 def _make_case(root: Path, case: dict[str, Any]) -> GitPortablePolicy:
     root.mkdir()
-    metadata = root / ".git"
+    metadata = write_git_directory(root / ".git")
     (metadata / "info").mkdir(parents=True)
     home = root.parent / "home"
     home.mkdir()

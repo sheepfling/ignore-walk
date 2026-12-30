@@ -18,6 +18,7 @@ from ignore_walk.selection import (
     dump_policy_config,
     load_policy_config,
 )
+from tests.git_dirs import write_git_directory
 
 
 @pytest.mark.parametrize(
@@ -38,9 +39,11 @@ def test_current_directory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, scheme: str, marker: str
 ) -> None:
     if scheme in {"jujutsu", "sapling"}:
-        (tmp_path / ".git").mkdir()
+        write_git_directory(tmp_path / ".git")
     if scheme in {"perforce", "fossil"}:
         (tmp_path / marker).touch()
+    elif scheme == "git":
+        write_git_directory(tmp_path / ".git")
     else:
         (tmp_path / marker).mkdir()
     docs = tmp_path / "docs"
@@ -82,7 +85,7 @@ def test_nearest_and_conflicts(tmp_path: Path) -> None:
         discover_policy(tmp_path)
     assert not failure.value.candidates
     assert check_policy(tmp_path, AutoPolicyConfig()).diagnostics[0].code == "workspace-not-found"
-    (tmp_path / ".git").mkdir()
+    write_git_directory(tmp_path / ".git")
     docs = tmp_path / "docs"
     (docs / ".hg").mkdir(parents=True)
     assert discover_workspace(docs).scheme == "mercurial"
@@ -94,7 +97,7 @@ def test_nearest_and_conflicts(tmp_path: Path) -> None:
 
 
 def test_config_and_missing_client(tmp_path: Path) -> None:
-    (tmp_path / ".git").mkdir()
+    write_git_directory(tmp_path / ".git")
     runtime = PolicyRuntime(git_executable=tmp_path / "missing", environment={})
     data = {"mode": "auto", "execution": "prefer-native"}
     config = load_policy_config(data)
